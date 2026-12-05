@@ -1,212 +1,223 @@
-# Gamepad Notify
+<div align="center">
 
-![Linux](https://img.shields.io/badge/Linux-Arch-1793D1?logo=archlinux)
-![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python)
-![Wayland](https://img.shields.io/badge/Wayland-Niri-orange)
-![Status](https://img.shields.io/badge/Status-Experimental-yellow)
+# Gamepad Notify
 
 **Feel your Linux desktop.**
 
-Gamepad Notify is a lightweight Linux daemon that transforms your gamepad into a haptic feedback device for everyday desktop interactions.
+Haptic feedback and intelligent gamepad integration for Linux.
 
-Experience your operating system through vibration instead of relying exclusively on visual and audio notifications.
+![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=flat-square&logo=archlinux&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3-3776AB?style=flat-square&logo=python&logoColor=white)
+![Wayland](https://img.shields.io/badge/Wayland-Niri-7957A8?style=flat-square)
+![Status](https://img.shields.io/badge/status-experimental-D4A72C?style=flat-square)
 
-## Features
+[Getting started](#getting-started) · [Haptics](#haptic-feedback) · [Gamepad Mode](#gamepad-mode) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
 
-- Haptic feedback for desktop notifications
-- Distinct vibration patterns for Discord
-- Terminal command completion and failure feedback
-- Native Niri IPC integration
-- Window navigation boundary feedback
-- Customizable vibration patterns
-- Automatic controller detection and reconnection
-- Fish shell integration
-- systemd user service
-- No permanent root privileges required
+</div>
 
-## Default haptic patterns
+---
 
-| Event | Strength | Pulses | Duration |
-| --- | --- | --- | --- |
-| Discord | 30% | 2 | 100 ms |
-| Desktop notification | 30% | 1 | 100 ms |
-| Terminal success | 30% | 1 | 80 ms |
-| Terminal failure | 90% | 3 | 120 ms |
-| Window focus | 15% | 1 | 40 ms |
-| Navigation boundary | 90% | 1 | 130 ms |
+## Beyond gaming
 
-All vibration patterns are configurable.
+Gamepad Notify transforms a force-feedback controller into a tactile extension of your Linux desktop. Feel incoming notifications, terminal command results and window navigation without relying solely on sound or visual alerts.
 
-## Installation
+The project consists of a lightweight Python daemon and an optional companion add-on that manages desktop and gaming modes.
 
-Currently targeting Arch Linux.
+| Capability | Core | Gamepad Mode add-on |
+| :--- | :---: | :---: |
+| Desktop and Discord haptics | ✓ | |
+| Fish command completion and failure feedback | ✓ | |
+| Niri window focus and navigation feedback | ✓ | |
+| Configurable vibration patterns | ✓ | |
+| AntiMicroX desktop control | | ✓ |
+| Automatic Steam game and Big Picture detection | | ✓ |
+| Desktop / gaming mode overrides | | ✓ |
+
+## Getting started
+
+### Requirements
+
+- Arch Linux with a regular user account and systemd user services.
+- A controller exposing Linux `FF_RUMBLE` support through evdev.
+- A D-Bus session for desktop notifications.
+- Niri for window integration; Fish for terminal integration.
+- AntiMicroX for the optional desktop control add-on (installed by its installer).
+
+The initial target is GameSir T7 Pro on Arch Linux with Niri and Noctalia Shell. Other controllers and distributions are not yet verified.
+
+### Install
+
+From the GitHub repository, clone the project using **Code → HTTPS**, enter the cloned `gamepad-notify` directory and run:
 
 ```bash
-git clone https://github.com/JloMkAaA/gamepad-notify.git
-cd gamepad-notify
 bash install.sh
 ```
 
-Test your controller:
+The installer presents a choice between the core daemon, the complete toolkit and the optional add-on alone. All add-on sources are included in the repository.
+
+| Command | Installation |
+| :--- | :--- |
+| `bash install.sh` | Interactive menu |
+| `bash install.sh --core` | Core only |
+| `bash install.sh --all` | Core + Gamepad Mode |
+| `bash install.sh --addon gamepad-mode` | Add Gamepad Mode to an existing installation |
+| `bash install.sh --help` | Available options |
+
+Run the installer as your normal desktop user, not as root. It requests sudo for packages and device permissions. Existing vibration settings and controller profiles are preserved. Installing the core alone does not remove existing add-ons.
+
+### Verify
 
 ```bash
 ~/.local/bin/gamepad-notify test
+notify-send "Gamepad Notify" "Hello, haptics!"
 ```
+
+Reconnect your controller if necessary. Open a new Fish terminal to activate its event hooks. Test a long command with `sleep 6`, or a failure with `bash -c 'sleep 6; exit 1'`.
+
+## Haptic feedback
+
+Each event has a configurable strength, pulse count and duration.
+
+| Event | Strength | Pulses | Duration per pulse |
+| :--- | ---: | ---: | ---: |
+| Discord notification | 30% | 2 | 100 ms |
+| Desktop notification | 30% | 1 | 100 ms |
+| Terminal success | 30% | 1 | 80 ms |
+| Terminal failure | 90% | 3 | 120 ms |
+| Window focus change | 15% | 1 | 40 ms |
+| Navigation boundary | 90% | 1 | 130 ms |
+
+Fish feedback is limited to commands lasting at least five seconds to avoid unnecessary vibration. Discord feedback requires notifications to reach the standard freedesktop notification interface. Battery and download events are reserved for manual triggering; automatic monitoring is not implemented.
+
+## Gamepad Mode
+
+An optional add-on for switching between ordinary desktop use and gaming.
+
+| | Desktop | Gaming |
+| :--- | :---: | :---: |
+| AntiMicroX desktop mapping | On | Off |
+| Gamepad Notify service | On | Off |
+| Native controller input | Available | Available |
+
+The manager detects Steam game processes and focused Big Picture windows. It pauses desktop mapping and haptic notifications during gaming, then restores them after returning to desktop mode. It includes a default Niri controller profile and manages AntiMicroX startup.
+
+```bash
+~/.local/bin/gamepad-mode status
+~/.local/bin/gamepad-mode auto
+~/.local/bin/gamepad-mode desktop
+~/.local/bin/gamepad-mode gaming
+```
+
+Manual modes override automatic detection until `auto` is selected. The add-on does **not** exclusively grab the physical controller: unfocused Steam windows may still receive input. Non-Steam games may require a manual mode override.
 
 ## Configuration
 
-Edit the configuration file:
+Edit the core configuration:
 
 ```bash
 nano ~/.local/share/gamepad-notify/config.json
 ```
 
-## Service management
+For example, the default Discord event looks like this:
 
-```bash
-systemctl --user status gamepad-notify
-systemctl --user restart gamepad-notify
-systemctl --user stop gamepad-notify
-journalctl --user -u gamepad-notify -f
+```json
+{
+  "discord": {
+    "enabled": true,
+    "strength": 30,
+    "pulses": 2,
+    "duration": 100
+  }
+}
 ```
 
-## Niri integration
+This is an excerpt, not a replacement for the complete configuration. Strength is a percentage and duration is in milliseconds. Changes are read dynamically. The AntiMicroX profile is located at `~/.config/antimicrox/profiles/Niri-Desktop.gamecontroller.amgp`.
 
-Gamepad Notify listens to the Niri IPC event stream.
+### Niri integration
 
-For reliable session startup, add the following to your Niri configuration:
+The daemon listens to Niri IPC events for window focus changes. If using the core alone and your session does not activate `graphical-session.target`, add the following top-level line to your Niri configuration:
 
 ```kdl
 spawn-at-startup "sh" "-c" "systemctl --user import-environment NIRI_SOCKET; systemctl --user restart gamepad-notify.service"
 ```
 
-For navigation boundary feedback, use the provided navigation wrapper:
+With Gamepad Mode installed, use its startup hook instead; avoid independent hooks that restart the core or AntiMicroX while gaming.
+
+For navigation boundary feedback, bind your preferred keys or controller buttons to the navigation wrapper:
 
 ```bash
 ~/.local/bin/gamepad-notify nav focus-column-left
 ~/.local/bin/gamepad-notify nav focus-column-right
 ```
 
-## Compatibility
-
-Initial development environment:
-
-- Arch Linux
-- Niri
-- Noctalia Shell
-- Fish shell
-- GameSir T7 Pro
-
-Other force-feedback controllers may require adjustments to device detection.
+The wrapper detects an unchanged focused window ID after navigation. Direct Niri actions do not emit attempted boundary events, and some other no-op actions may also trigger this effect.
 
 ## Architecture
 
-Gamepad Notify combines:
+```mermaid
+flowchart TD
+    A[D-Bus notifications] --> D[Gamepad Notify]
+    B[Fish event hooks] --> D
+    C[Niri IPC] --> D
+    D --> E[evdev / Force Feedback]
+    E --> F[Gamepad]
+    G[Gamepad Mode - optional] -->|manages| D
+    G -->|manages| H[AntiMicroX]
+    I[Steam processes / Big Picture] --> G
+    H --> J[Desktop input]
+```
 
-- Linux evdev and Force Feedback
-- D-Bus notifications
-- Niri IPC
-- Fish event hooks
-- systemd user services
+Both components run as user services. No permanent root daemon is required.
 
-## Roadmap
+## Troubleshooting
 
-- [ ] Automatic gaming mode detection
-- [ ] Battery alerts
-- [ ] Steam download notifications
-- [ ] Additional controller support
-- [ ] Graphical configuration interface
-- [ ] Noctalia Shell plugin
-- [ ] Per-application vibration profiles
-- [ ] AUR package
+| Problem | Check |
+| :--- | :--- |
+| No vibration | Reconnect the controller; run the `test` command above and check device permissions. |
+| No Discord feedback | Enable native desktop notifications in Discord. |
+| No terminal feedback | Open a new Fish terminal and run a command lasting at least five seconds. |
+| No Niri feedback | Check whether `NIRI_SOCKET` is imported into the user service environment. |
+| Double input in Steam | Exit background Big Picture or use gaming mode; exclusive input is not implemented. |
 
-## Uninstallation
+Check services and logs:
 
 ```bash
+systemctl --user status gamepad-notify
+journalctl --user -u gamepad-notify -f
+# If the add-on is installed:
+systemctl --user status gamepad-mode
+journalctl --user -u gamepad-mode -f
+```
+
+## Uninstall
+
+If installed, remove Gamepad Mode first, then the core:
+
+```bash
+bash addons/gamepad-mode/uninstall.sh
 bash uninstall.sh
 ```
 
-## Project status
+Remove any manually added Niri startup hooks and restore your previous AntiMicroX startup if desired. The add-on creates a Niri configuration backup when applicable. Core configuration is retained.
 
-Experimental software under active development.
+## Roadmap
 
-Contributions, suggestions and bug reports are welcome.
+- [ ] Exclusive controller input and background Steam conflict prevention
+- [ ] Automatic detection of non-Steam games
+- [ ] Battery and Steam download monitoring
+- [ ] Graphical haptic configuration
+- [ ] Noctalia Shell integration
+- [ ] Wider controller and distribution support
+- [ ] AUR package
+
+## Contributing
+
+Gamepad Notify is experimental software. Bug reports, controller compatibility results and contributions are welcome. When reporting an issue, include your controller model, desktop environment, relevant service logs and steps to reproduce it. Remove personal information from logs before sharing.
 
 ---
 
+<div align="center">
+
 **Your desktop deserves a sense of touch.**
 
-
-
-## Optional add-ons
-
-### Gamepad Mode
-
-Gamepad Mode is an optional companion daemon that automatically switches between desktop and gaming modes.
-
-| Feature | Desktop Mode | Gaming Mode |
-| --- | --- | --- |
-| AntiMicroX | Enabled | Disabled |
-| Haptic notifications | Enabled | Disabled |
-| Native gamepad input | Available | Available |
-
-#### Features
-
-- Automatic Steam game detection
-- Steam Big Picture focus detection through Niri IPC
-- Automatic AntiMicroX management
-- Automatic Gamepad Notify management
-- Manual desktop and gaming mode overrides
-- systemd user service
-- Automatic restoration after exiting a game
-
-#### Installation
-
-```bash
-cd addons/gamepad-mode
-bash install.sh
-```
-
-#### Commands
-
-```bash
-gamepad-mode auto
-gamepad-mode desktop
-gamepad-mode gaming
-gamepad-mode status
-```
-
-#### Known limitations
-
-- Background Steam input is not exclusively blocked yet.
-- Automatic detection of non-Steam games is not implemented.
-- Experimental controller and desktop environment support.
-
-See [Gamepad Mode documentation](addons/gamepad-mode/README.md) for more information.
-
-
-
-## Unified installer
-
-Gamepad Notify includes an interactive installer with optional add-on support.
-
-```bash
-bash install.sh
-```
-
-### Installation options
-
-| Command | Description |
-| --- | --- |
-| `bash install.sh` | Interactive installation |
-| `bash install.sh --core` | Install core only |
-| `bash install.sh --all` | Install core and all current add-ons |
-| `bash install.sh --addon gamepad-mode` | Install Gamepad Mode separately |
-| `bash install.sh --help` | Show available options |
-
-Existing vibration settings and controller profiles are preserved.
-
-Gamepad Mode automatically installs AntiMicroX and provides a default Niri controller profile when needed.
-
-See [Installation guide](INSTALLATION.md) for details.
-
+</div>

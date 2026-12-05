@@ -1,13 +1,138 @@
 # Gamepad Notify
-Run `bash install.sh` inside Niri as your normal user. Reconnect gamepad if needed.
-Test: `~/.local/bin/gamepad-notify test` or `~/.local/bin/gamepad-notify discord`.
-Logs: `journalctl --user -u gamepad-notify -f`.
-Settings: `~/.local/share/gamepad-notify/config.json` (read on each event).
-Fish: open a new terminal; `sleep 5` and `sleep 5; false` (or `bash -c 'sleep 5; exit 1'`). Commands shorter than five seconds are ignored.
-Niri: for reliable startup even if your session does not activate graphical-session.target, add this top-level line to your existing config.kdl:
+
+![Linux](https://img.shields.io/badge/Linux-Arch-1793D1?logo=archlinux)
+![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python)
+![Wayland](https://img.shields.io/badge/Wayland-Niri-orange)
+![Status](https://img.shields.io/badge/Status-Experimental-yellow)
+
+**Feel your Linux desktop.**
+
+Gamepad Notify is a lightweight Linux daemon that transforms your gamepad into a haptic feedback device for everyday desktop interactions.
+
+Experience your operating system through vibration instead of relying exclusively on visual and audio notifications.
+
+## Features
+
+- Haptic feedback for desktop notifications
+- Distinct vibration patterns for Discord
+- Terminal command completion and failure feedback
+- Native Niri IPC integration
+- Window navigation boundary feedback
+- Customizable vibration patterns
+- Automatic controller detection and reconnection
+- Fish shell integration
+- systemd user service
+- No permanent root privileges required
+
+## Default haptic patterns
+
+| Event | Strength | Pulses | Duration |
+| --- | --- | --- | --- |
+| Discord | 30% | 2 | 100 ms |
+| Desktop notification | 30% | 1 | 100 ms |
+| Terminal success | 30% | 1 | 80 ms |
+| Terminal failure | 90% | 3 | 120 ms |
+| Window focus | 15% | 1 | 40 ms |
+| Navigation boundary | 90% | 1 | 130 ms |
+
+All vibration patterns are configurable.
+
+## Installation
+
+Currently targeting Arch Linux.
+
+```bash
+git clone https://github.com/JloMkAaA/gamepad-notify.git
+cd gamepad-notify
+bash install.sh
 ```
+
+Test your controller:
+
+```bash
+~/.local/bin/gamepad-notify test
+```
+
+## Configuration
+
+Edit the configuration file:
+
+```bash
+nano ~/.local/share/gamepad-notify/config.json
+```
+
+## Service management
+
+```bash
+systemctl --user status gamepad-notify
+systemctl --user restart gamepad-notify
+systemctl --user stop gamepad-notify
+journalctl --user -u gamepad-notify -f
+```
+
+## Niri integration
+
+Gamepad Notify listens to the Niri IPC event stream.
+
+For reliable session startup, add the following to your Niri configuration:
+
+```kdl
 spawn-at-startup "sh" "-c" "systemctl --user import-environment NIRI_SOCKET; systemctl --user restart gamepad-notify.service"
 ```
-Boundary feedback: bind your preferred keys or AntiMicroX command to `~/.local/bin/gamepad-notify nav focus-column-left` (or focus-column-right, focus-window-up, focus-window-down). For Niri use absolute path or `spawn "sh" "-c" "$HOME/.local/bin/gamepad-notify nav focus-column-left"`. Existing direct Niri actions do not emit attempted boundary events. This wrapper detects unchanged focused window ID, not a physical edge, so some no-op actions can also trigger it.
-Battery/download are disabled and have no automatic watchers; manual events only. Discord only works for notifications sent to freedesktop Notifications. No automatic game detection; stop service manually while gaming if desired: `systemctl --user stop gamepad-notify`, start again afterward.
-Uninstall: `bash uninstall.sh`; config retained. Remove optional Niri startup hook manually.
+
+For navigation boundary feedback, use the provided navigation wrapper:
+
+```bash
+~/.local/bin/gamepad-notify nav focus-column-left
+~/.local/bin/gamepad-notify nav focus-column-right
+```
+
+## Compatibility
+
+Initial development environment:
+
+- Arch Linux
+- Niri
+- Noctalia Shell
+- Fish shell
+- GameSir T7 Pro
+
+Other force-feedback controllers may require adjustments to device detection.
+
+## Architecture
+
+Gamepad Notify combines:
+
+- Linux evdev and Force Feedback
+- D-Bus notifications
+- Niri IPC
+- Fish event hooks
+- systemd user services
+
+## Roadmap
+
+- [ ] Automatic gaming mode detection
+- [ ] Battery alerts
+- [ ] Steam download notifications
+- [ ] Additional controller support
+- [ ] Graphical configuration interface
+- [ ] Noctalia Shell plugin
+- [ ] Per-application vibration profiles
+- [ ] AUR package
+
+## Uninstallation
+
+```bash
+bash uninstall.sh
+```
+
+## Project status
+
+Experimental software under active development.
+
+Contributions, suggestions and bug reports are welcome.
+
+---
+
+**Your desktop deserves a sense of touch.**
+

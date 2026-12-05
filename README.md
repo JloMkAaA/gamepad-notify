@@ -136,3 +136,51 @@ Contributions, suggestions and bug reports are welcome.
 
 **Your desktop deserves a sense of touch.**
 
+
+
+## Optional add-ons
+
+### Gamepad Mode
+
+Gamepad Mode is an optional companion daemon that automatically switches between desktop and gaming modes.
+
+| Feature | Desktop Mode | Gaming Mode |
+| --- | --- | --- |
+| AntiMicroX | Enabled | Disabled |
+| Haptic notifications | Enabled | Disabled |
+| Native gamepad input | Available | Available |
+
+#### Features
+
+- Automatic Steam game detection
+- Steam Big Picture focus detection through Niri IPC
+- Automatic AntiMicroX management
+- Automatic Gamepad Notify management
+- Manual desktop and gaming mode overrides
+- systemd user service
+- Automatic restoration after exiting a game
+
+#### Installation
+
+```bash
+cd addons/gamepad-mode
+bash install.sh
+```
+
+#### Commands
+
+```bash
+gamepad-mode auto
+gamepad-mode desktop
+gamepad-mode gaming
+gamepad-mode status
+```
+
+#### Known limitations
+
+- Background Steam input is not exclusively blocked yet.
+- Automatic detection of non-Steam games is not implemented.
+- Experimental controller and desktop environment support.
+
+See [Gamepad Mode documentation](addons/gamepad-mode/README.md) for more information.
+

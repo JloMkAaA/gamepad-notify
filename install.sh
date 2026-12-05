@@ -1,37 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
-if [[ $EUID == 0 ]]; then echo 'Run as normal user'; exit 1; fi
-sudo pacman -S --needed python-evdev dbus libnotify
-# Restrict access to joystick event nodes; active local session only.
-sudo tee /etc/udev/rules.d/70-gamepad-notify.rules >/dev/null <<'RULE'
-SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_JOYSTICK}=="1", TAG+="uaccess"
-RULE
-sudo udevadm control --reload-rules
-sudo udevadm trigger --subsystem-match=input --action=add
-base="$HOME/.local/share/gamepad-notify"
-mkdir -p "$base" "$HOME/.local/bin" "$HOME/.config/systemd/user" "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d"
-install -m 755 notify.py "$base/notify.py"
-if [[ ! -e "$base/config.json" ]]; then install -m 644 config.json "$base/config.json"; fi
-ln -sfn "$base/notify.py" "$HOME/.local/bin/gamepad-notify"
-cat > "$HOME/.config/systemd/user/gamepad-notify.service" <<'UNIT'
-[Unit]
-Description=Gamepad Notify
-After=graphical-session.target
-PartOf=graphical-session.target
-[Service]
-ExecStart=%h/.local/share/gamepad-notify/notify.py
-Restart=on-failure
-RestartSec=3
-[Install]
-WantedBy=graphical-session.target
-UNIT
-install -m 644 gamepad-notify.fish "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/gamepad-notify.fish"
-# Import Niri socket for systemd user services. Also install a Niri startup hook for sessions not using graphical-session.target.
-if [[ -n ${NIRI_SOCKET:-} ]]; then systemctl --user import-environment NIRI_SOCKET; fi
-if [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then systemctl --user import-environment DBUS_SESSION_BUS_ADDRESS; fi
-systemctl --user daemon-reload
-systemctl --user enable --now gamepad-notify.service
-systemctl --user restart gamepad-notify.service
-echo 'Installed. Reconnect controller if test fails. Run ~/.local/bin/gamepad-notify test'
-echo 'For Niri sessions without graphical-session.target add the startup line from README.md.'
+cd -- "$(dirname -- "$0")"
+if (( EUID == 0 )); then echo 'Run as a normal user, not root.' >&2; exit 1; fi
+mode=${1:-}
+if [[ -z $mode ]]; then
+  if [[ ! -t 0 ]]; then echo 'Use --core, --all or --addon gamepad-mode for unattended installation.' >&2; exit 2; fi
+  printf '\nGamepad Notify installer\n1) Core only\n2) Core + Gamepad Mode\n3) Gamepad Mode only\n0) Exit\n'
+  read -r -p 'Select: ' choice
+  case $choice in 1) mode=--core;; 2) mode=--all;; 3) mode=--addon; set -- --addon gamepad-mode;; 0) exit 0;; *) exit 2;; esac
+fi
+case $mode in
+  --core) bash install-core.sh;;
+  --all) [[ -f addons/gamepad-mode/install.sh ]] || { echo 'Missing addon files'; exit 1; }; bash install-core.sh; bash addons/gamepad-mode/install.sh;;
+  --addon) [[ ${2:-} == gamepad-mode ]] || { echo 'Specify --addon gamepad-mode'; exit 2; }; systemctl --user cat gamepad-notify.service >/dev/null || { echo 'Install core first (or use --all).'; exit 1; }; bash addons/gamepad-mode/install.sh;;
+  --help|-h) echo 'Usage: bash install.sh [--core | --all | --addon gamepad-mode]';;
+  *) echo 'Unknown option; use --help' >&2; exit 2;;
+esac

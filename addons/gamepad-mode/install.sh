@@ -2,9 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 profile="$HOME/.config/antimicrox/profiles/Niri-Desktop.gamecontroller.amgp"
-[[ -f "$profile" ]] || { echo "Missing profile: $profile"; exit 1; }
-command -v antimicrox >/dev/null
 systemctl --user cat gamepad-notify.service >/dev/null
+sudo pacman -S --needed antimicrox
+if [[ ! -f "$profile" ]]; then
+  mkdir -p "$(dirname "$profile")"
+  install -m 644 Niri-Desktop.gamecontroller.amgp "$profile"
+fi
 mkdir -p ~/.local/bin ~/.config/systemd/user
 install -m 755 mode.py ~/.local/bin/gamepad-mode
 cat > ~/.config/systemd/user/gamepad-mode.service <<'UNIT'

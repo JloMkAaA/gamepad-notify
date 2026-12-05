@@ -184,3 +184,29 @@ gamepad-mode status
 
 See [Gamepad Mode documentation](addons/gamepad-mode/README.md) for more information.
 
+
+
+## Unified installer
+
+Gamepad Notify includes an interactive installer with optional add-on support.
+
+```bash
+bash install.sh
+```
+
+### Installation options
+
+| Command | Description |
+| --- | --- |
+| `bash install.sh` | Interactive installation |
+| `bash install.sh --core` | Install core only |
+| `bash install.sh --all` | Install core and all current add-ons |
+| `bash install.sh --addon gamepad-mode` | Install Gamepad Mode separately |
+| `bash install.sh --help` | Show available options |
+
+Existing vibration settings and controller profiles are preserved.
+
+Gamepad Mode automatically installs AntiMicroX and provides a default Niri controller profile when needed.
+
+See [Installation guide](INSTALLATION.md) for details.
+

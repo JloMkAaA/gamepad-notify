@@ -1,0 +1,50 @@
+{
+  "discord": {
+    "enabled": true,
+    "strength": 30,
+    "pulses": 2,
+    "duration": 100
+  },
+  "notification": {
+    "enabled": true,
+    "strength": 30,
+    "pulses": 1,
+    "duration": 100
+  },
+  "success": {
+    "enabled": true,
+    "strength": 30,
+    "pulses": 1,
+    "duration": 80
+  },
+  "error": {
+    "enabled": true,
+    "strength": 90,
+    "pulses": 3,
+    "duration": 120
+  },
+  "battery": {
+    "enabled": false,
+    "strength": 70,
+    "pulses": 1,
+    "duration": 900
+  },
+  "focus": {
+    "enabled": true,
+    "strength": 15,
+    "pulses": 1,
+    "duration": 40
+  },
+  "edge": {
+    "enabled": true,
+    "strength": 90,
+    "pulses": 1,
+    "duration": 130
+  },
+  "download": {
+    "enabled": false,
+    "strength": 60,
+    "pulses": 5,
+    "duration": 120
+  }
+}

@@ -33,7 +33,7 @@ def desired():
     return 'gaming' if steam_game() or big_picture() else 'desktop'
 
 def run():
-    child=None; current=None; misses=0
+    child=None; current=None; misses=0; attempts=0
     def stop_child():
         nonlocal child
         if child is not None:
@@ -52,13 +52,29 @@ def run():
                 if misses<3: time.sleep(2); continue
             else: misses=0
             if target!=current:
+                attempts=0
                 if target=='gaming':
                     stop_child(); call('systemctl','--user','stop','gamepad-notify.service')
                 else:
                     call('systemctl','--user','start','gamepad-notify.service')
                 current=target; STATE.write_text(current+'\n'); print('Mode:',current,flush=True)
             if current=='desktop' and (child is None or child.poll() is not None):
-                child=subprocess.Popen(['antimicrox','--tray','--hidden','--profile',str(PROFILE)])
+                if attempts < 3:
+                    attempts += 1
+                    env = os.environ.copy()
+                    env["QT_QPA_PLATFORM"] = "xcb"
+                    try:
+                        child = subprocess.Popen(
+                            ["antimicrox", "--tray", "--hidden",
+                             "--profile", str(PROFILE)],
+                            env=env
+                        )
+                    except OSError as e:
+                        print("AntiMicroX launch failed:", e, flush=True)
+                    if attempts == 3:
+                        print("AntiMicroX: final launch attempt for this desktop session; switch mode or restart service to retry.", flush=True)
+                else:
+                    time.sleep(10)
             time.sleep(2)
     finally:
         stop_child(); STATE.unlink(missing_ok=True)

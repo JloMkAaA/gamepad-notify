@@ -110,6 +110,12 @@ The manager detects Steam game processes and focused Big Picture windows. It pau
 
 Manual modes override automatic detection until `auto` is selected. The add-on does **not** exclusively grab the physical controller: unfocused Steam windows may still receive input. Non-Steam games may require a manual mode override.
 
+### Stability update (v1.1.0)
+
+AntiMicroX uses the Qt X11 backend (`xcb`) through XWayland. Its manager allows at most three launch attempts per desktop mode session instead of retrying indefinitely. Switch to gaming and back to desktop, or restart the manager, to retry. The service uses a 10-second restart delay and disables conventional core-file generation (`LimitCORE=0`). Depending on the system core handler, crash metadata may still be logged.
+
+Update an existing installation from the repository root with `git pull --ff-only` followed by `bash update.sh`. Existing vibration settings and controller profiles are retained. The optional add-on requires a working XWayland session and `DISPLAY`.
+
 ## Configuration
 
 Edit the core configuration:
@@ -177,6 +183,7 @@ Both components run as user services. No permanent root daemon is required.
 | No Discord feedback | Enable native desktop notifications in Discord. |
 | No terminal feedback | Open a new Fish terminal and run a command lasting at least five seconds. |
 | No Niri feedback | Check whether `NIRI_SOCKET` is imported into the user service environment. |
+| AntiMicroX fails to start | Check `DISPLAY`, XWayland and `journalctl --user -u gamepad-mode -b`. Restart the manager after fixing the display. |
 | Double input in Steam | Exit background Big Picture or use gaming mode; exclusive input is not implemented. |
 
 Check services and logs:

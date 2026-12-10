@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 profile="$HOME/.config/antimicrox/profiles/Niri-Desktop.gamecontroller.amgp"
 systemctl --user cat gamepad-notify.service >/dev/null
-sudo pacman -S --needed antimicrox
+sudo pacman -S --needed antimicrox xwayland-satellite
 if [[ ! -f "$profile" ]]; then
   mkdir -p "$(dirname "$profile")"
   install -m 644 Niri-Desktop.gamecontroller.amgp "$profile"
@@ -17,7 +17,8 @@ PartOf=graphical-session.target
 [Service]
 ExecStart=%h/.local/bin/gamepad-mode run
 Restart=on-failure
-RestartSec=3
+RestartSec=10
+LimitCORE=0
 [Install]
 WantedBy=graphical-session.target
 UNIT
@@ -29,7 +30,7 @@ if [[ -f "$config" ]]; then
   cp -n "$config" "$config.gamepad-mode.bak" || true
   sed -i '/^[[:space:]]*spawn-at-startup "antimicrox" /s/^/\/\/ /' "$config"
   if ! grep -Fq 'systemctl --user start gamepad-mode.service' "$config"; then
-    printf '\nspawn-at-startup "sh" "-c" "systemctl --user import-environment WAYLAND_DISPLAY NIRI_SOCKET; systemctl --user start gamepad-mode.service"\n' >> "$config"
+    printf '\nspawn-at-startup "sh" "-c" "systemctl --user import-environment DISPLAY WAYLAND_DISPLAY NIRI_SOCKET; systemctl --user start gamepad-mode.service"\n' >> "$config"
   fi
 fi
 for var in WAYLAND_DISPLAY NIRI_SOCKET DISPLAY DBUS_SESSION_BUS_ADDRESS; do

@@ -10,9 +10,9 @@ if [[ -z $mode ]]; then
   case $choice in 1) mode=--core;; 2) mode=--all;; 3) mode=--addon; set -- --addon gamepad-mode;; 0) exit 0;; *) exit 2;; esac
 fi
 case $mode in
-  --core) bash install-core.sh;;
-  --all) [[ -f addons/gamepad-mode/install.sh ]] || { echo 'Missing addon files'; exit 1; }; bash install-core.sh; bash addons/gamepad-mode/install.sh;;
+  --core|--without-addon) bash install-core.sh;;
+  --all|--with-addon) [[ -f addons/gamepad-mode/install.sh ]] || { echo 'Missing addon files'; exit 1; }; bash install-core.sh; bash addons/gamepad-mode/install.sh;;
   --addon) [[ ${2:-} == gamepad-mode ]] || { echo 'Specify --addon gamepad-mode'; exit 2; }; systemctl --user cat gamepad-notify.service >/dev/null || { echo 'Install core first (or use --all).'; exit 1; }; bash addons/gamepad-mode/install.sh;;
-  --help|-h) echo 'Usage: bash install.sh [--core | --all | --addon gamepad-mode]';;
+  --help|-h) echo 'Usage: bash install.sh [--core | --all | --addon gamepad-mode] (aliases: --without-addon, --with-addon)';;
   *) echo 'Unknown option; use --help' >&2; exit 2;;
 esac

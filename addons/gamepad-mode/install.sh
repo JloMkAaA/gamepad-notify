@@ -15,6 +15,7 @@ cat > ~/.config/systemd/user/gamepad-mode.service <<'UNIT'
 Description=Gamepad desktop and gaming mode manager
 PartOf=graphical-session.target
 [Service]
+ExecStartPre=/usr/bin/sleep 10
 ExecStart=%h/.local/bin/gamepad-mode run
 Restart=on-failure
 RestartSec=10
